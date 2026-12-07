@@ -207,3 +207,10 @@ desktop). À rebâtir : 1.5.0-11 (actibel d'abord, puis client + opérateur pour
 - Écarté : passer la branche par défaut sur sos (le nightly tournerait alors sur le vrai code et publierait sur le dépôt public). Le nightly reste disabled_manually ; master garde macos-14 sans conséquence.
 - Laissé tel quel : playground.yml (macos-14 seulement en commentaire, jobs encore sur macos-13 retiré, lancement manuel uniquement).
 - Reste ouvert : constater le premier build macOS arm64 vert sur macos-15.
+
+## 2026-12-07 — release 1.5.0-13 incomplète, relance en 1.5.0-14
+- Constaté (JB : page Téléchargements de l'annuaire mélange 12 et 13, Intune plus ancien) : la release 1.5.0-13 (run #50, 26/10) ne contient que le client Windows x64/ARM, Mac Intel et APK. Job `aarch64-apple-darwin` annulé (runner macos-14 en retrait), builds Opérateur et Actibel jamais lancés. `releases/latest` = 1.5.0-13 → les clients Mac Apple Silicon cherchent un dmg absent (MAJ auto bloquée, non vérifié sur poste). Intune : dernière version déployée 1.5.0-7 (édition Actibel sans MAJ auto, artefacts non déposés depuis).
+- Constaté : GitHub avait de nouveau suspendu les workflows du fork (« scale of GitHub Actions usage ») — 2e fois après le 26/10. Réactivés (accord JB) via Chrome, puis flutter-nightly.yml activé (pas de cron sur master).
+- Fait : runs #51 Client (47787927383), #52 Opérateur (47788098329), #53 Actibel sos.actibel.be (47788200570), étiquette 1.5.0-14, branche sos 056100e (premier build arm64 sur macos-15).
+- Rollback : repasser la release 1.5.0-14 en pré-version → latest redevient 1.5.0-13.
+- Reste : vérifier les 8 assets client/opérateur, l'import dans l'annuaire, redésactiver flutter-nightly.yml, MSI Actibel 1.5.0.14 → annuaire + app Intune (detection.ps1 du dépôt sos-actibel encore à 1.5.0.0). Piste : runner macOS auto-hébergé sur le Mac pour sortir des suspensions.
