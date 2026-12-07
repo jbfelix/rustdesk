@@ -847,6 +847,9 @@ jobs:
           p12-file-base64: ${{ secrets.MACOS_P12_BASE64 }}
           p12-password: ${{ secrets.MACOS_P12_PASSWORD }}
           keychain: rustdesk
+          # SOS : mot de passe du trousseau = celui que l'étape de signature passe à unlock-keychain
+          # (sans lui, l'action en tire un au hasard ; macOS récent refuse alors le déverrouillage — runner du Mac Studio)
+          keychain-password: ${{ secrets.MACOS_P12_PASSWORD }}
 
       - name: Check sign and import sign key
         if: env.MACOS_P12_BASE64 != null
