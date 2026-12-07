@@ -890,7 +890,9 @@ jobs:
         run: |
           cd $(dirname $(dirname $(which flutter)))
           if [[ "3.24.5" == ${{env.FLUTTER_VERSION}} ]]; then
-            git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+            P=${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+            # SOS : sur le runner auto-hébergé, le SDK Flutter persiste d'un build à l'autre — correctif déjà posé = on passe
+            if git apply --reverse --check "$P" 2>/dev/null; then echo "correctif Flutter déjà appliqué"; else git apply "$P"; fi
           fi
 
       - name: Workaround for flutter issue
@@ -949,6 +951,25 @@ jobs:
           rustup default
           cargo -V
           rustc -V
+
+      - name: SOS — cible macOS 12 (Xcode récent du runner auto-hébergé)
+        if: runner.environment == 'self-hosted'
+        # Xcode ≥ 27 refuse une cible < 12.0 (les runners GitHub ont Xcode 16, qui accepte 10.13/10.14).
+        # Toute machine Apple Silicon livrée tourne au moins sous macOS 11 ; on fixe 12.0 pour l'arm64 du Mac Studio.
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path('flutter/macos/Podfile'); s=p.read_text()
+          s=s.replace("platform :osx, '10.14'","platform :osx, '12.0'")
+          if 'SOS_CIBLE_12' not in s:
+              s=s.replace("    flutter_additional_macos_build_settings(target)\n",
+                "    flutter_additional_macos_build_settings(target)\n    # SOS_CIBLE_12\n    target.build_configurations.each { |c| c.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '12.0' }\n")
+          p.write_text(s)
+          x=pathlib.Path('flutter/macos/Runner.xcodeproj/project.pbxproj'); y=x.read_text()
+          x.write_text(re.sub(r'MACOSX_DEPLOYMENT_TARGET = 10\.\d+;','MACOSX_DEPLOYMENT_TARGET = 12.0;',y))
+          PY
+          grep -n "platform :osx\|SOS_CIBLE_12" flutter/macos/Podfile
+          grep -c "MACOSX_DEPLOYMENT_TARGET = 12.0" flutter/macos/Runner.xcodeproj/project.pbxproj
 
       - name: Build rustdesk
         run: |
