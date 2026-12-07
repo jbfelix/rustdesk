@@ -3,18 +3,19 @@ name: Flutter Nightly Build
 on:
   workflow_dispatch:
     inputs:
-      sos-incoming-only:
-        description: "Client des proches (entrant seulement). Décocher pour le client opérateur."
-        type: boolean
-        default: true
+      sos-edition:
+        description: "Édition : client (publié en release, MAJ auto), operator (publié en release, MAJ auto) ou actibel (entrant seul, sans MAJ auto, MSI pour Intune, artefacts seulement)."
+        type: choice
+        options: [client, operator, actibel]
+        default: client
       version:
         description: "Étiquette de release (ex. 1.5.0-1). « nightly » = build de test, sans mise à jour automatique."
         type: string
         default: "nightly"
       sos-serveur:
-        description: "Serveur gravé : sos.jbfelix.be (famille) ou sos.actibel.be (build Actibel : entrant seul, sans mise à jour automatique, MSI pour Intune)."
+        description: "Serveur gravé (indépendant de l'édition depuis 1.5.0-14). sos.actibel.be par défaut ; sos.jbfelix.be = ancien nom, même serveur."
         type: string
-        default: "sos.jbfelix.be"
+        default: "sos.actibel.be"
 
 jobs:
   run-flutter-nightly-build:
@@ -23,5 +24,5 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: ${{ inputs.version }}
-      sos-incoming-only: ${{ inputs.sos-incoming-only }}
+      sos-edition: ${{ inputs.sos-edition }}
       sos-serveur: ${{ inputs.sos-serveur }}

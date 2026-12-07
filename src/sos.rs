@@ -6,7 +6,7 @@
 use hbb_common::config;
 
 pub const INCOMING_ONLY: &str = "__SOS_INCOMING_ONLY__";
-/// Édition gravée : proches | operateur | actibel (serveur sos.actibel.be, déployée par MSI/Intune).
+/// Édition gravée : proches | operateur | actibel (déployée par MSI/Intune) — indépendante du serveur gravé depuis 1.5.0-14.
 pub const EDITION: &str = "__SOS_EDITION__";
 /// Étiquette de la release GitHub qui a produit ce binaire (ex. 1.5.0-3) ; placeholder = build de test.
 pub const BUILD: &str = "__SOS_BUILD__";

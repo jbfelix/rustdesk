@@ -9,12 +9,12 @@ on:
       upload-tag:
         type: string
         default: "nightly"
-      sos-incoming-only:
-        type: boolean
-        default: true
+      sos-edition:
+        type: string
+        default: "client"
       sos-serveur:
         type: string
-        default: "sos.jbfelix.be"
+        default: "sos.actibel.be"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -57,13 +57,13 @@ env:
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
   MACOS_P12_BASE64: "${{ secrets.MACOS_P12_BASE64 }}"
   UPLOAD_ARTIFACT: "${{ inputs.upload-artifact }}"
-  SOS_INCOMING_ONLY: "${{ inputs.sos-incoming-only && 'Y' || 'N' }}"
-  # Serveur gravé dans hbb_common (rendezvous). sos.actibel.be = édition Actibel : entrant seul, jamais
-  # publiée en release, sans mise à jour automatique (montées de version par MSI via Intune).
+  SOS_INCOMING_ONLY: "${{ inputs.sos-edition != 'operator' && 'Y' || 'N' }}"
+  # Serveur gravé dans hbb_common (rendezvous), indépendant de l'édition depuis 1.5.0-14 (tout sur sos.actibel.be).
+  # Édition actibel : entrant seul, jamais publiée en release, sans MAJ auto (montées de version par MSI via Intune).
   SOS_SERVEUR: "${{ inputs.sos-serveur }}"
-  SOS_ROLE: "${{ inputs.sos-serveur == 'sos.actibel.be' && 'actibel' || (inputs.sos-incoming-only && 'proches' || 'operateur') }}"
+  SOS_ROLE: "${{ inputs.sos-edition == 'actibel' && 'actibel' || (inputs.sos-edition == 'operator' && 'operateur' || 'proches') }}"
   # Préfixe des fichiers et artefacts : sos-client (proches, publié en release) / sos-operator / sos-actibel (artefacts seulement)
-  SOS_KIND: "${{ inputs.sos-serveur == 'sos.actibel.be' && 'actibel' || (inputs.sos-incoming-only && 'client' || 'operator') }}"
+  SOS_KIND: "${{ inputs.sos-edition == 'actibel' && 'actibel' || (inputs.sos-edition == 'operator' && 'operator' || 'client') }}"
   SIGN_BASE_URL: "${{ secrets.SIGN_BASE_URL }}-2"
 
 jobs:
@@ -1086,7 +1086,7 @@ jobs:
     # artefact (actibel). Sans clé de signature, le job échoue : jamais d'APK non signé.
     # SOS (1/10) : pas d'opérateur Android — un téléphone ne prend jamais la main ; client et Actibel seulement.
     needs: [generate-bridge]
-    if: ${{ inputs.sos-incoming-only || inputs.sos-serveur == 'sos.actibel.be' }}
+    if: ${{ inputs.sos-edition != 'operator' }}
     name: build rustdesk android apk ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     strategy:
