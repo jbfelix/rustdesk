@@ -12,6 +12,11 @@ on:
         description: "Étiquette de release (ex. 1.5.0-1). « nightly » = build de test, sans mise à jour automatique."
         type: string
         default: "nightly"
+      mac-arm-runner:
+        description: "Runner du job macOS Apple Silicon : self-hosted (Mac Studio, compte ghrunner) ou hosted (GitHub, souvent annulé faute de capacité)."
+        type: choice
+        options: [self-hosted, hosted]
+        default: self-hosted
       sos-serveur:
         description: "Serveur gravé (indépendant de l'édition depuis 1.5.0-14). sos.actibel.be par défaut ; sos.jbfelix.be = ancien nom, même serveur."
         type: string
@@ -26,3 +31,4 @@ jobs:
       upload-tag: ${{ inputs.version }}
       sos-edition: ${{ inputs.sos-edition }}
       sos-serveur: ${{ inputs.sos-serveur }}
+      mac-arm-runner: ${{ inputs.mac-arm-runner }}

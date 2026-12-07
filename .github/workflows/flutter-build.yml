@@ -15,6 +15,9 @@ on:
       sos-serveur:
         type: string
         default: "sos.actibel.be"
+      mac-arm-runner:
+        type: string
+        default: "hosted"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -772,7 +775,8 @@ jobs:
 
   build-for-macOS:
     name: ${{ matrix.job.target }}
-    runs-on: ${{ matrix.job.os }}
+    # SOS : arm64 sur le runner auto-hébergé du Mac Studio (compte ghrunner, étiquette sos) si demandé
+    runs-on: ${{ (matrix.job.arch == 'aarch64' && inputs.mac-arm-runner == 'self-hosted') && fromJSON('["self-hosted","macOS","ARM64","sos"]') || matrix.job.os }}
     needs: [generate-bridge]
     strategy:
       fail-fast: false
@@ -830,6 +834,12 @@ jobs:
           PY
 
 
+      - name: SOS — trousseau propre (runner auto-hébergé)
+        if: runner.environment == 'self-hosted'
+        run: |
+          security default-keychain -s login.keychain || true
+          security delete-keychain rustdesk.keychain 2>/dev/null || true
+
       - name: Import the codesign cert
         if: env.MACOS_P12_BASE64 != null
         uses: apple-actions/import-codesign-certs@253ddeeac23f2bdad1646faac5c8c2832e800071 # v1
@@ -847,7 +857,10 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          # SOS : sur le runner auto-hébergé, Homebrew appartient à l'admin (lecture seule pour ghrunner) :
+          # n'installer que ce qui manque, sans mise à jour automatique.
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          for p in llvm create-dmg; do brew list --versions "$p" >/dev/null || brew install "$p"; done
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
@@ -861,10 +874,11 @@ jobs:
           # Do NOT use `brew install nasm` which installs NASM 3.x.
           # NASM 3.x is a complete rewrite with incompatible CLI options and removed features.
           # aom and other multimedia libraries require NASM 2.x for x86/x86_64 assembly.
-          wget https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/macosx/nasm-2.16.03-macosx.zip
-          unzip nasm-2.16.03-macosx.zip
-          sudo cp nasm-2.16.03/nasm /usr/local/bin/nasm
-          nasm --version
+          # SOS : sans sudo (runner auto-hébergé) — installé dans RUNNER_TEMP et ajouté au PATH.
+          curl -fsSLO https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/macosx/nasm-2.16.03-macosx.zip
+          unzip -o -q nasm-2.16.03-macosx.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nasm-2.16.03" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/nasm-2.16.03/nasm" --version
 
       - name: Install flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -969,7 +983,11 @@ jobs:
         run: |
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
-          sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
+          if [ -w "$CREATE_DMG" ]; then
+            sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
+          else
+            echo "create-dmg en lecture seule (runner auto-hébergé) : correctif des tentatives de démontage ignoré"
+          fi
           create-dmg --icon "SOS.app" 200 190 --hide-extension "SOS.app" --window-size 800 400 --app-drop-link 600 185 sos-${{ env.SOS_KIND }}-${{ env.TAG_NAME }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/SOS.app
 
       - name: Upload unsigned macOS app
@@ -985,7 +1003,11 @@ jobs:
           # Patch create-dmg to give more attempts to unmount image
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
-          sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
+          if [ -w "$CREATE_DMG" ]; then
+            sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
+          else
+            echo "create-dmg en lecture seule (runner auto-hébergé) : correctif des tentatives de démontage ignoré"
+          fi
           # Unlock keychain
           security default-keychain -s rustdesk.keychain
           security unlock-keychain -p ${{ secrets.MACOS_P12_PASSWORD }} rustdesk.keychain
@@ -1018,6 +1040,12 @@ jobs:
           tag_name: ${{ env.TAG_NAME }}
           files: |
             sos-${{ env.SOS_KIND }}-${{ env.TAG_NAME }}-${{ matrix.job.arch }}.dmg
+
+      - name: SOS — restaurer le trousseau (runner auto-hébergé)
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          security default-keychain -s login.keychain || true
+          security delete-keychain rustdesk.keychain 2>/dev/null || true
 
   publish_unsigned:
     needs:
