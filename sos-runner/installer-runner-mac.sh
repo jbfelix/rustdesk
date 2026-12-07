@@ -49,6 +49,13 @@ sudo xcodebuild -runFirstLaunch 2>/dev/null || true
 # Rosetta est nécessaire, comme sur les runners arm64 de GitHub.
 if /usr/bin/pgrep -q oahd; then echo "Rosetta présente"; else sudo softwareupdate --install-rosetta --agree-to-license; fi
 
+etape "Certificats intermédiaires Apple (chaîne de signature Developer ID)"
+# Sans eux, codesign échoue : « unable to build chain to self-signed root » / errSecInternalComponent.
+for c in DeveloperIDG2CA DeveloperIDCA AppleWWDRCAG3; do
+  curl -fsSL "https://www.apple.com/certificateauthority/$c.cer" -o "/tmp/$c.cer"
+  sudo security add-certificates -k /Library/Keychains/System.keychain "/tmp/$c.cer" 2>/dev/null || echo "$c déjà présent"
+done
+
 etape "Compte macOS dédié « $COMPTE » (standard, masqué de l'écran de connexion)"
 if id "$COMPTE" >/dev/null 2>&1; then
   echo "déjà présent"

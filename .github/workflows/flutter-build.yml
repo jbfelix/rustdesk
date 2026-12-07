@@ -857,6 +857,17 @@ jobs:
           security default-keychain -s rustdesk.keychain
           security find-identity -v
 
+      - name: SOS — trousseau utilisable par codesign (runner auto-hébergé)
+        if: env.MACOS_P12_BASE64 != null && runner.environment == 'self-hosted'
+        # Service sans session : aucune fenêtre ne peut autoriser codesign → liste de recherche et
+        # liste de partition posées explicitement, trousseau sans verrouillage automatique.
+        run: |
+          security list-keychains -d user -s rustdesk.keychain login.keychain
+          security unlock-keychain -p "${{ secrets.MACOS_P12_PASSWORD }}" rustdesk.keychain
+          security set-keychain-settings -lut 21600 rustdesk.keychain
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${{ secrets.MACOS_P12_PASSWORD }}" rustdesk.keychain >/dev/null
+          security find-identity -v -p codesigning rustdesk.keychain
+
 
       - name: Install build runtime
         run: |
