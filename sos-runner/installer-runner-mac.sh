@@ -45,6 +45,9 @@ xcodebuild -version | head -1
 sudo xcodebuild -license accept 2>/dev/null || true
 sudo xcodebuild -runFirstLaunch 2>/dev/null || true
 [ -x "$BREW" ] || stop "Homebrew absent dans /opt/homebrew (https://brew.sh), puis relancer"
+# NASM 2.16 de nasm.us (exigé par le workflow, pas de version 2.x dans Homebrew) n'existe qu'en i386/x86_64 :
+# Rosetta est nécessaire, comme sur les runners arm64 de GitHub.
+if /usr/bin/pgrep -q oahd; then echo "Rosetta présente"; else sudo softwareupdate --install-rosetta --agree-to-license; fi
 
 etape "Compte macOS dédié « $COMPTE » (standard, masqué de l'écran de connexion)"
 if id "$COMPTE" >/dev/null 2>&1; then
