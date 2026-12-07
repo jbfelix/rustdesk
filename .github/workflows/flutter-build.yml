@@ -1023,7 +1023,7 @@ jobs:
           else
             echo "create-dmg en lecture seule (runner auto-hébergé) : correctif des tentatives de démontage ignoré"
           fi
-          create-dmg --icon "SOS.app" 200 190 --hide-extension "SOS.app" --window-size 800 400 --app-drop-link 600 185 sos-${{ env.SOS_KIND }}-${{ env.TAG_NAME }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/SOS.app
+          create-dmg ${{ runner.environment == 'self-hosted' && '--skip-jenkins' || '' }} --icon "SOS.app" 200 190 --hide-extension "SOS.app" --window-size 800 400 --app-drop-link 600 185 sos-${{ env.SOS_KIND }}-${{ env.TAG_NAME }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/SOS.app
 
       - name: Upload unsigned macOS app
         if: env.UPLOAD_ARTIFACT == 'true' && env.MACOS_P12_BASE64 == null
@@ -1054,7 +1054,7 @@ jobs:
             ${{ secrets.MACOS_CODESIGN_IDENTITY }} \
             ./flutter/macos/Runner/Release.entitlements
           DMG=sos-${{ env.SOS_KIND }}-${{ env.TAG_NAME }}-${{ matrix.job.arch }}.dmg
-          create-dmg --icon "SOS.app" 200 190 --hide-extension "SOS.app" --window-size 800 400 --app-drop-link 600 185 "$DMG" ./flutter/build/macos/Build/Products/Release/SOS.app
+          create-dmg ${{ runner.environment == 'self-hosted' && '--skip-jenkins' || '' }} --icon "SOS.app" 200 190 --hide-extension "SOS.app" --window-size 800 400 --app-drop-link 600 185 "$DMG" ./flutter/build/macos/Build/Products/Release/SOS.app
           codesign --force --options runtime -s ${{ secrets.MACOS_CODESIGN_IDENTITY }} --deep --strict "$DMG" -vvv
           # notarisation et agrafage (même recette que StockAAV : Apple ID + mot de passe d'app)
           xcrun notarytool submit "$DMG" --apple-id "${{ secrets.APPLE_ID }}" --team-id "${{ secrets.APPLE_TEAM_ID }}" --password "${{ secrets.APPLE_APP_PASSWORD }}" --wait
