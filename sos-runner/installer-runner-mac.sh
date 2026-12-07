@@ -34,7 +34,13 @@ fi
 etape "Contrôles"
 [ "$(uname -m)" = arm64 ] || stop "ce Mac n'est pas Apple Silicon"
 sudo -v
-xcode-select -p >/dev/null 2>&1 || stop "Xcode absent (installer Xcode depuis l'App Store, puis relancer)"
+# Le build Flutter macOS exige Xcode complet : les Command Line Tools seuls ne suffisent pas.
+XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | head -1 || true)
+[ -n "$XCODE" ] || stop "Xcode complet absent (seulement les Command Line Tools) : installer Xcode depuis l'App Store, l'ouvrir une fois, puis relancer"
+case "$(xcode-select -p)" in
+  "$XCODE"/*) ;;
+  *) echo "Sélection de $XCODE comme outils de développement actifs"; sudo xcode-select -s "$XCODE/Contents/Developer" ;;
+esac
 xcodebuild -version | head -1
 sudo xcodebuild -license accept 2>/dev/null || true
 sudo xcodebuild -runFirstLaunch 2>/dev/null || true
